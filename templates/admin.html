@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Owner dashboard{% endblock %}
+{% block content %}
+<section class="admin-wrap">
+  <div class="admin-top"><div><span class="eyebrow">RESTAURANT CONTROL ROOM</span><h1>Good day, owner.</h1><p class="muted">Manage today's menu, stock and customer orders.</p></div><a class="outline-btn" href="{{ url_for('admin_logout') }}">Log out</a></div>
+  {% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}{% endwith %}
+  <div class="stats-grid">
+    <div class="stat-card"><span>Menu items</span><strong>{{ stats.items }}</strong></div>
+    <div class="stat-card"><span>In stock</span><strong>{{ stats.available }}</strong></div>
+    <div class="stat-card"><span>Total orders</span><strong>{{ stats.orders }}</strong></div>
+    <div class="stat-card"><span>Paid revenue</span><strong>₹{{ '%.2f'|format(stats.revenue) }}</strong></div>
+  </div>
+  <div class="admin-section">
+    <div class="admin-section-title"><div><span class="eyebrow">MENU MANAGEMENT</span><h2>Add a food item</h2></div></div>
+    <form class="item-form" method="post" action="{{ url_for('save_item') }}">
+      <input name="name" required placeholder="Food item name">
+      <input name="price" type="number" min="1" step="0.01" required placeholder="Price (₹)">
+      <input name="category" placeholder="Category" value="Main Course">
+      <input name="image" placeholder="Image URL (optional)">
+      <input name="description" placeholder="Short description">
+      <button class="primary-btn" type="submit">Add item +</button>
+    </form>
+    <div class="admin-table-wrap"><table class="admin-table">
+      <thead><tr><th>Food item</th><th>Price</th><th>Stock status</th><th>Actions</th></tr></thead>
+      <tbody>{% for item in items %}
+        <tr><td><div class="admin-food"><img src="{{ item.image }}" alt=""><span><b>{{ item.name }}</b><small>{{ item.category }}</small></span></div></td>
+        <td>₹{{ '%.2f'|format(item.price) }}</td>
+        <td><span class="status-pill {{ 'in-stock' if item.available else 'out-stock' }}">{{ 'In stock' if item.available else 'Out of stock' }}</span></td>
+        <td class="action-cell">
+          <button class="text-action" type="button" onclick="editItem({{ item.id }}, {{ item.name|tojson }}, {{ item.price }}, {{ item.category|tojson }}, {{ item.image|tojson }}, {{ item.description|tojson }})">Edit</button>
+          <form method="post" action="{{ url_for('toggle_availability', item_id=item.id) }}"><button class="text-action" type="submit">{{ 'Mark out of stock' if item.available else 'Mark in stock' }}</button></form>
+          <form method="post" action="{{ url_for('delete_item', item_id=item.id) }}" onsubmit="return confirm('Delete this menu item?')"><button class="text-action danger" type="submit">Delete</button></form>
+        </td></tr>
+      {% else %}<tr><td colspan="4">No menu items yet.</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <form id="edit-form" class="edit-panel hidden" method="post" action="{{ url_for('save_item') }}">
+      <div class="edit-heading"><h3>Edit food item</h3><button type="button" class="close-btn" onclick="document.getElementById('edit-form').classList.add('hidden')">×</button></div>
+      <input type="hidden" name="item_id" id="edit-id">
+      <div class="item-form"><input name="name" id="edit-name" required placeholder="Name"><input name="price" id="edit-price" type="number" min="1" step="0.01" required placeholder="Price"><input name="category" id="edit-category" placeholder="Category"><input name="image" id="edit-image" placeholder="Image URL"><input name="description" id="edit-description" placeholder="Description"><button class="primary-btn" type="submit">Save changes</button></div>
+    </form>
+  </div>
+
+  <div class="admin-section">
+    <div class="admin-section-title"><div><span class="eyebrow">LIVE ORDER MANAGEMENT</span><h2>Customer orders</h2></div><a class="outline-btn" href="{{ url_for('qr_code') }}" target="_blank">View menu QR ↗</a></div>
+    <div class="admin-table-wrap"><table class="admin-table">
+      <thead><tr><th>Order</th><th>Customer</th><th>Amount</th><th>Payment</th><th>Order status</th><th>Update</th></tr></thead>
+      <tbody>{% for order in orders %}
+        <tr><td><b>#{{ order.id }}</b><small class="table-sub">{{ order.created_at }}</small></td><td>{{ order.customer_name }}<small class="table-sub">Table {{ order.table_number or '—' }}</small></td><td>₹{{ '%.2f'|format(order.total) }}</td><td>{{ order.payment_method }}<small class="table-sub">{{ order.payment_status }}</small></td><td><span class="status-pill">{{ order.order_status }}</span></td><td><form class="status-form" method="post" action="{{ url_for('update_order_status', order_id=order.id) }}"><select name="order_status">{% for s in ['Received','Preparing','Ready','Completed','Cancelled'] %}<option {{ 'selected' if s == order.order_status else '' }}>{{ s }}</option>{% endfor %}</select><button class="text-action" type="submit">Save</button></form></td></tr>
+      {% else %}<tr><td colspan="6">No orders received yet.</td></tr>{% endfor %}</tbody>
+      </table></div>
+  </div>
+  <div class="qr-note"><div><b>Table QR code</b><p>Print this QR code and place it on restaurant tables. Set PUBLIC_BASE_URL to your public website address before printing.</p></div><a class="outline-btn" href="{{ url_for('qr_code') }}" target="_blank">Open QR code ↗</a></div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+function editItem(id, name, price, category, image, description) {
+  document.getElementById('edit-id').value = id;
+  document.getElementById('edit-name').value = name;
+  document.getElementById('edit-price').value = price;
+  document.getElementById('edit-category').value = category;
+  document.getElementById('edit-image').value = image;
+  document.getElementById('edit-description').value = description;
+  const form = document.getElementById('edit-form');
+  form.classList.remove('hidden');
+  form.scrollIntoView({behavior:'smooth', block:'center'});
+}
+</script>
+{% endblock %}

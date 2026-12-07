@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Menu | Saffron & Stone{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <span class="eyebrow">WELCOME TO YOUR TABLE</span>
+    <h1>Good food.<br><em>Great moments.</em></h1>
+    <p>Explore our kitchen's favourites, made fresh and served with a little extra love.</p>
+    <a class="hero-link" href="#menu">EXPLORE THE MENU <span>↓</span></a>
+  </div>
+  <div class="hero-art"><img src="https://images.unsplash.com/photo-1547592180-85f173990554?w=1200" alt="Freshly prepared restaurant food"><div class="hero-stamp">FRESH<br><b>&</b><br>LOCAL</div></div>
+</section>
+<section class="menu-section" id="menu">
+  <div class="section-heading"><div><span class="eyebrow">FROM OUR KITCHEN</span><h2>Explore the menu</h2></div><p>Pick your favourites and we'll take care of the rest.</p></div>
+  <div class="category-row">
+    <button class="category-chip active" data-category="All">All dishes</button>
+    {% for category in items|map(attribute='category')|unique %}
+      <button class="category-chip" data-category="{{ category }}">{{ category }}</button>
+    {% endfor %}
+  </div>
+  <div class="food-grid">
+    {% for item in items %}
+    <article class="food-card" data-category="{{ item.category }}" data-id="{{ item.id }}">
+      <div class="food-image">
+        <img src="{{ item.image or 'https://images.unsplash.com/photo-1547592180-85f173990554?w=700' }}" alt="{{ item.name }}" loading="lazy">
+        {% if not item.available %}<span class="sold-out">Currently unavailable</span>{% else %}<span class="food-tag">{{ item.category }}</span>{% endif %}
+      </div>
+      <div class="food-info">
+        <div><h3>{{ item.name }}</h3><p>{{ item.description }}</p></div>
+        <div class="food-bottom"><strong>₹{{ '%.0f'|format(item.price) }}</strong>
+          {% if item.available %}<button class="add-btn" data-name="{{ item.name|e }}" onclick="addToCart({{ item.id }}, this.dataset.name, {{ item.price }})">ADD <span>+</span></button>
+          {% else %}<button class="add-btn disabled" disabled>UNAVAILABLE</button>{% endif %}
+        </div>
+      </div>
+    </article>
+    {% else %}
+      <p>No menu items are available yet. Please check back soon.</p>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="cart-overlay" id="cart-overlay" onclick="closeCart()"></div>
+<aside class="cart-drawer" id="cart-drawer">
+  <div class="cart-head"><div><span class="eyebrow">YOUR SELECTION</span><h2>Your order</h2></div><button class="close-btn" onclick="closeCart()">×</button></div>
+  <div id="cart-items" class="cart-items"><div class="empty-cart">Your cart is waiting for something delicious.</div></div>
+  <div class="cart-footer">
+    <div class="cart-total"><span>Subtotal</span><strong id="cart-total">₹0</strong></div>
+    <button class="primary-btn full" onclick="showCheckout()">Continue to checkout <span>→</span></button>
+    <small>Taxes, if applicable, will be confirmed by the restaurant.</small>
+  </div>
+</aside>
+
+<div class="modal-backdrop" id="checkout-modal">
+  <div class="checkout-modal">
+    <button class="close-btn modal-close" onclick="hideCheckout()">×</button>
+    <span class="eyebrow">ALMOST THERE</span><h2>Complete your order</h2>
+    <p class="muted">Add your details and choose how you'd like to pay.</p>
+    <form id="checkout-form">
+      <label>Your name<input id="customer-name" required maxlength="80" placeholder="Enter your name"></label>
+      <label>Table number <span class="optional">(optional)</span><input id="table-number" maxlength="20" placeholder="e.g. 04"></label>
+      <label>Payment method<select id="payment-method"><option value="Cash">Pay at counter / Cash</option><option value="Razorpay">Pay online (Razorpay)</option></select></label>
+      <div class="checkout-total"><span>Total to pay</span><strong id="checkout-total">₹0</strong></div>
+      <button class="primary-btn full" type="submit" id="place-order-btn">Place order <span>→</span></button>
+      <p class="form-message" id="checkout-message"></p>
+      <small class="secure-note">Online payment appears only after the owner configures Razorpay credentials.</small>
+    </form>
+  </div>
+</div>
+{% endblock %}

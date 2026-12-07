@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Owner login{% endblock %}
+{% block content %}
+<section class="login-wrap"><form class="login-card" method="post">
+  <span class="eyebrow">RESTAURANT MANAGEMENT</span><h1>Welcome back.</h1><p class="muted">Sign in to manage your menu and orders.</p>
+  {% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}{% endwith %}
+  <label>Username<input name="username" required placeholder="Owner username"></label>
+  <label>Password<input name="password" type="password" required placeholder="Password"></label>
+  <button class="primary-btn full" type="submit">Sign in <span>→</span></button>
+  <small class="secure-note">Default local demo login: owner / owner123. Change it before deployment.</small>
+</form></section>
+{% endblock %}
